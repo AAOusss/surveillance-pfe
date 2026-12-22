@@ -1,45 +1,31 @@
-name: Surveillance PFE
+name: Surveillance SITE TEST
 
 on:
-  schedule:
-    - cron: "7,22,37,52 * * * *"   # environ toutes les 15 minutes
-  workflow_dispatch:                # bouton "Run workflow" pour tester
+  push:
+    paths: ["test.html"]   # se lance dès que la page de test est modifiée
+  workflow_dispatch:
 
 jobs:
   verifier:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - name: Vérifier la page et notifier
+      - uses: actions/checkout@v4
+      - name: Vérifier la page de test
         env:
           SUJET_NTFY: ${{ secrets.SUJET_NTFY }}
-          TEST: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           python3 - <<'FIN'
-          import os, re, urllib.request
+          import os, urllib.request
 
-          URL = "http://droit.univ-alger.dz/these_2027/index.html"
-
-          def notifier(message):
-              print(message)
-              urllib.request.urlopen(urllib.request.Request(
-                  "https://ntfy.sh/" + os.environ["SUJET_NTFY"],
-                  data=message.encode("utf-8"),
-                  headers={"Title": "PFE - Droit Alger 1", "Priority": "urgent", "Click": URL},
-              ), timeout=30)
-
-          if os.environ.get("TEST") == "true":
-              notifier("Test : la notification fonctionne.")
-
-          requete = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
-          with urllib.request.urlopen(requete, timeout=60) as reponse:
-              html = reponse.read().decode("utf-8", errors="replace")
-          page = " ".join(re.sub(r"<!--.*?-->", "", html, flags=re.S).split())
-
-          if "إختيار الموضوع" not in page:
-              notifier("La page a changé (case introuvable). Allez vérifier.")
-          elif "غير متاح حاليا" not in page:
-              notifier("Le choix du sujet semble DISPONIBLE ! Connectez-vous vite.")
+          page = open("test.html", encoding="utf-8").read()
+          if "غير متاح حاليا" in page:
+              message = "Notre site de test : la case est FERMÉE."
           else:
-              print("Pas encore disponible")
+              message = "Notre site de test : la case est DISPONIBLE !"
+          print(message)
+          urllib.request.urlopen(urllib.request.Request(
+              "https://ntfy.sh/" + os.environ["SUJET_NTFY"],
+              data=message.encode("utf-8"),
+              headers={"Title": "SITE TEST", "Priority": "urgent"},
+          ), timeout=30)
           FIN
