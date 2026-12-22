@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Vérifier la page de test
         env:
-          SUJET_NTFY: ${{ secrets.SUJET_NTFY }}
+          SUJET_NTFY: pfe-test-73519x
         run: |
           python3 - <<'FIN'
           import os, urllib.request
